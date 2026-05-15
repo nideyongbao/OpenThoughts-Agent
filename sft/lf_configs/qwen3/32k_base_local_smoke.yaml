@@ -1,0 +1,76 @@
+### derived from sft/lf_configs/qwen3/32k_base.yaml (official) for local 8x H20 smoke test.
+### Diff vs 32k_base.yaml:
+###   - model_name_or_path: local path (no HF download)
+###   - dataset: local preprocessed path; dataset_dir: ONLINE (matches official launcher)
+###   - template: qwen3_nothink (auto-switched per official maybe_preprocess_thinking,
+###     thinking_rate=0.0% < 50% threshold on this dataset)
+###   - formatting/messages/role_tag/user_tag/assistant_tag/content_tag: explicit for sharegpt
+###     conversations field (Harbor convention: role/content with user/assistant values)
+###   - gradient_accumulation_steps: 2 (8 GPUs * 1 mbs * 2 gas = GBS 16 = official)
+###   - per_device_train_batch_size: 1
+###   - num_train_epochs: 1
+###   - max_steps: 2 (smoke test only, will be removed for full run)
+###   - push_to_hub: false (no HF push for local validation)
+###   - report_to: none
+###   - output_dir / run_name / logging_dir: local experiments path
+### Everything else copied verbatim from official 32k_base.yaml.
+
+### model
+model_name_or_path: /home/brooksli/workspace/models/Qwen/Qwen3-8B
+trust_remote_code: true
+attn: fa2
+enable_liger_kernel: true
+optim: adamw_torch_fused
+
+### method
+stage: sft
+do_train: true
+finetuning_type: full
+deepspeed: sft/lf_configs/deepspeed/ds_z3_accelerate.json
+include_mfu: true
+
+### dataset
+dataset: /home/brooksli/workspace/workspace/0507/datasets/OpenThoughts-Agent-v1-SFT_thinking_preprocessed
+dataset_dir: ONLINE
+formatting: sharegpt
+messages: conversations
+role_tag: role
+user_tag: user
+assistant_tag: assistant
+content_tag: content
+template: qwen3_nothink
+cutoff_len: 32768
+overwrite_cache: true
+preprocessing_num_workers: 16
+dataloader_persistent_workers: true
+dataloader_pin_memory: true
+dataloader_num_workers: 4
+
+### output
+output_dir: experiments/otagent_lf_smoke_2step/checkpoints
+logging_dir: experiments/otagent_lf_smoke_2step/logs
+run_name: otagent_lf_smoke_2step
+report_to: none
+logging_steps: 1
+save_strategy: "steps"
+save_steps: 1500
+save_total_limit: 1
+load_best_model_at_end: false
+logging_strategy: "steps"
+plot_loss: true
+
+### train
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 2
+learning_rate: 4.0e-5
+num_train_epochs: 1.0
+max_steps: 2
+max_grad_norm: 1.0e-4
+adam_beta2: 0.98
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+bf16: true
+pure_bf16: false
+gradient_checkpointing: true
+ddp_timeout: 180000000
+push_to_hub: false
